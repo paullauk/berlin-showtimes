@@ -1,0 +1,684 @@
+<title>Kinokiez</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;500&family=DotGothic16&display=swap">
+<style>
+/* Layout: black masthead, left sidebar of pages + filter menus, sortable film table, expandable rows with day tabs, sticky footer of active filters */
+:root{
+  --bg:#ffffff; --panel:#f4f5f7; --ink:#14161a; --muted:#5f6670; --line:#dfe2e6; --row:#f7f8fa;
+  --mast:#121315; --mast-ink:#f5f5f5; --active:#f0d722; --active-ink:#14161a; --board:#1e2729; --board-ink:#ffa31a; --dot:"DotGothic16","JetBrains Mono",ui-monospace,monospace; --link:#1f3f7a;
+  --ok:#2e8b46; --star:#c98a00; --tag:#eef1f5;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --side:270px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15171a; --panel:#1c1f23; --ink:#eceef0; --muted:#9aa1aa; --line:#2d3238; --row:#1a1d21;
+  --mast:#0b0c0d; --mast-ink:#f5f5f5; --active:#f0d722; --active-ink:#14161a; --board:#1a2224; --board-ink:#ffa31a; --link:#9dbcf2;
+  --ok:#56c271; --star:#f0bd45; --tag:#262b31; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15171a; --panel:#1c1f23; --ink:#eceef0; --muted:#9aa1aa; --line:#2d3238; --row:#1a1d21;
+  --mast:#0b0c0d; --mast-ink:#f5f5f5; --active:#f0d722; --active-ink:#14161a; --board:#1a2224; --board-ink:#ffa31a; --link:#9dbcf2;
+  --ok:#56c271; --star:#f0bd45; --tag:#262b31; color-scheme:dark}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--mast)}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.app{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100%}
+
+/* sidebar */
+aside{background:var(--panel);border-right:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow-y:auto;padding-bottom:70px;padding-left:env(safe-area-inset-left,0px)}
+.sec{font-family:var(--mono);font-style:italic;font-size:1.05rem;padding:18px 14px 8px;letter-spacing:.02em;border-bottom:2px solid var(--line)}
+.page{display:block;width:100%;padding:11px 14px;font-weight:800;font-size:1.05rem;border-bottom:1px solid var(--line)}
+.page[aria-current="true"]{background:var(--mast);color:var(--mast-ink)}
+.page small{font-weight:600;color:var(--muted);margin-left:6px}
+.page[aria-current="true"] small{color:var(--mast-ink);opacity:.7}
+.f{border-bottom:1px solid var(--line);border-left:4px solid transparent}
+.f.on{border-left-color:var(--active)}
+.fbtn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;font-size:.95rem}
+.f.on>.fbtn{background:var(--active);color:var(--active-ink);font-weight:600}
+.fbtn .x{font-size:1.1rem;line-height:1;padding:0 2px}
+.menu{background:var(--bg);border-top:1px solid var(--line);max-height:340px;overflow-y:auto}
+.opt{display:block;width:100%;padding:8px 14px 8px 18px;font-size:.9rem}
+.opt:hover{background:var(--row)}
+.opt[aria-checked="true"]{background:var(--tag);font-weight:600}
+.opt .sub{display:block;font-size:.78rem;color:var(--muted);font-weight:400}
+.opt .n{color:var(--muted);font-weight:400}
+.mhead{font-size:.78rem;color:var(--muted);padding:10px 14px 4px;text-transform:uppercase;letter-spacing:.06em}
+.check{display:flex;gap:8px;align-items:center;padding:6px 14px 6px 18px;font-size:.88rem;cursor:pointer}
+.searchbox{display:flex;align-items:center;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.searchbox input{flex:1;min-width:0;font:inherit;font-size:.95rem;border:0;background:transparent;color:var(--ink);padding:3px 0}
+.searchbox input:focus{outline:none}
+.toggleRow{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;font-size:.95rem;border-bottom:1px solid var(--line);cursor:pointer}
+
+/* masthead */
+.mast{background:var(--mast);color:var(--mast-ink);display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding-block:10px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+.mast h1{margin:0;text-align:center;font-weight:300;font-size:clamp(1.4rem,4vw,2.6rem);letter-spacing:.04em;line-height:1.1}
+.mast h1{font-family:var(--dot);font-weight:400;color:var(--board-ink);text-shadow:0 0 10px rgba(255,163,26,.5);letter-spacing:-.02em;display:flex;justify-content:center;align-items:baseline;gap:.45em;flex-wrap:wrap}
+.mast h1 .city{font-size:.42em;letter-spacing:.04em;opacity:.75}
+.mast{background:var(--board)}
+.burger{font-size:1.6rem;line-height:1}
+.me{width:42px;height:42px;border-radius:50%;border:2px solid var(--star);display:grid;place-items:center;justify-self:end}
+.me svg{width:24px;height:24px}
+.strap{text-align:center;font-weight:700;font-style:italic;padding:7px 12px;border-bottom:2px solid var(--ink);font-size:clamp(.85rem,2vw,1.15rem)}
+
+/* table */
+main{min-width:0;padding-bottom:70px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{font-weight:700;text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:.95rem}
+th button{display:inline-flex;gap:6px;align-items:center}
+th .arr{color:var(--muted);font-size:.7rem}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.film{border-bottom:1px solid var(--line);cursor:pointer}
+tbody tr.film:nth-of-type(4n+3){background:var(--row)}
+tbody tr.film.open{background:var(--tag)}
+td{padding:10px;vertical-align:middle}
+td.bm{width:44px}
+.bmk{width:30px;height:34px;display:grid;place-items:center}
+.bmk svg{width:22px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.8}
+.bmk.st1 svg{fill:var(--star);stroke:var(--star)}
+.bmk.st2 svg{stroke:var(--muted)}
+.bmk .ck{stroke:var(--ok);stroke-width:2.4}
+tbody tr.film.faded td:not(.bm){opacity:.4}
+tbody tr.film.faded:hover td{opacity:1}
+.ttl{font-weight:700;font-size:1.05rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ttl .new{background:var(--active);color:var(--active-ink);font-size:.72rem;font-weight:700;padding:3px 6px;border-radius:2px}
+.ttl .lb{color:var(--star);font-size:.72rem;font-weight:700;border:1px solid currentColor;padding:1px 5px;border-radius:2px}
+.ttl .seen{color:var(--ok);font-size:.72rem;font-weight:700;border:1px solid currentColor;padding:1px 5px;border-radius:2px}
+.gen{font-style:italic;font-weight:600;color:var(--link);font-size:.85rem;margin-top:2px}
+.dir{font-size:.95rem}
+.lang{font-size:.75rem;background:var(--tag);border:1px solid var(--line);border-radius:3px;padding:2px 6px;color:var(--muted);white-space:nowrap}
+
+/* expanded */
+tr.detail td{padding:0 10px 14px}
+.det{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;padding-top:12px}
+.card{border:1px solid var(--line);background:var(--bg);padding:14px;border-radius:4px;display:flex;flex-direction:column;gap:8px;font-size:.88rem}
+.card h3{margin:0;font-size:1.1rem;font-weight:800;line-height:1.2}
+.card .facts{color:var(--muted);font-family:var(--mono);font-size:.78rem}
+.card p{margin:0;color:var(--muted);line-height:1.45}
+.card .src{font-size:.72rem;font-style:italic}
+.card .links{display:flex;gap:6px;flex-wrap:wrap}
+.card .links a{font-size:.78rem;font-weight:600;color:var(--link);border:1px solid var(--line);padding:4px 8px;border-radius:3px;text-decoration:none}
+.seenbtn{border:1px solid var(--line);border-radius:3px;padding:6px 10px;font-size:.85rem;font-weight:600}
+.seenbtn[aria-pressed="true"]{color:var(--ok);border-color:var(--ok)}
+.sched{border:1px solid var(--line);background:var(--bg);border-radius:4px;min-width:0}
+.tabs{display:flex;overflow-x:auto;background:var(--panel)}
+.tab{padding:10px 18px;text-align:center;min-width:72px;line-height:1.1}
+.tab .wd{font-size:.8rem;text-transform:uppercase;display:block}
+.tab .dn{font-size:1.6rem;font-family:var(--mono);display:block;margin-top:3px}
+.tab[aria-selected="true"]{background:var(--board);color:var(--board-ink)}
+.tab[aria-selected="true"] .dn{font-family:var(--dot);text-shadow:0 0 6px rgba(255,163,26,.45)}
+.slots{padding:6px 0}
+.dayhead{background:var(--panel);font-weight:700;padding:9px 12px;border-bottom:1px solid var(--line)}
+.slot{display:flex;align-items:center;gap:10px;padding:7px 12px;font-size:.98rem;flex-wrap:wrap}
+.slot .tm{font-family:var(--mono);min-width:64px;font-variant-numeric:tabular-nums}
+.slot .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex-shrink:0}
+.slot .dot.de{background:var(--muted)}
+.slot .dist{color:var(--muted);font-size:.82rem}
+.slot .cinlink{color:inherit;text-decoration:none;border-bottom:1px dotted var(--muted)}
+.slot .cinlink:hover{color:var(--link)}
+.slot .cardtag{font-size:.7rem;font-weight:700;color:var(--active-ink);background:var(--active);border:1px solid var(--active);padding:0 5px;border-radius:3px}
+.slot .vo{font-size:.78rem;border:1px solid var(--line);padding:1px 6px;border-radius:3px;color:var(--muted)}
+.slot .vo.en{color:var(--ok);border-color:var(--ok)}
+
+/* footer */
+.foot{position:fixed;left:var(--side);right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding-block:8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:15;overflow-x:auto}
+.foot .cnt{font-weight:700;font-style:italic;line-height:1.05;text-align:center;flex-shrink:0;font-size:.95rem}
+.pill{background:var(--mast);color:var(--mast-ink);font-weight:700;padding:8px 12px;border-radius:2px;white-space:nowrap;display:flex;gap:8px;align-items:center;flex-shrink:0}
+.pill b{color:var(--active)}
+.show{gap:10px;max-width:460px}
+.show .cinhead{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--board);color:var(--board-ink);font-weight:800;font-size:1.25rem;padding:14px 16px;border-radius:4px;text-decoration:none}
+.show .when{font-family:var(--mono);color:var(--muted);font-size:.85rem}
+.act{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:1rem;font-weight:600;color:var(--ink);text-decoration:none}
+.act:hover{background:var(--row)}
+.act .ic{font-size:1.3rem;width:28px;text-align:center}
+.act small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
+.show .cards{color:var(--ink);font-weight:600;text-align:center}
+.show details{border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+.show summary{cursor:pointer;font-weight:600}
+.show pre{white-space:pre-wrap;font-family:var(--sans);font-size:.84rem;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.show .fine{font-size:.78rem;color:var(--muted)}
+.slot .tm.btn{cursor:pointer;border:0;border-radius:2px;padding:4px 9px;background:var(--board);color:var(--board-ink);font-family:var(--dot);font-size:1.05rem;letter-spacing:.06em;text-shadow:0 0 6px rgba(255,163,26,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.slot .tm.btn:hover{outline:2px solid var(--active);outline-offset:1px}
+.fests{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.fest{border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.fest h3{margin:0;font-size:1.15rem;font-weight:800;line-height:1.25;text-wrap:balance}
+.fdates{font-family:var(--dot);color:var(--board-ink);background:var(--board);align-self:flex-start;padding:4px 10px;border-radius:2px;font-size:1rem}
+.fvenues{display:flex;flex-wrap:wrap;gap:6px}
+.fvenues span{font-size:.82rem;background:var(--tag);border:1px solid var(--line);border-radius:3px;padding:3px 8px}
+.fvenues i{color:var(--muted);font-style:normal}
+.fest p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.45}
+.fest .src{font-size:.72rem;font-style:italic}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+
+/* profile panel */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:grid;place-items:center;padding:16px}
+.dialog{background:var(--bg);color:var(--ink);border-radius:6px;max-width:480px;width:100%;padding:20px;display:flex;flex-direction:column;gap:12px;font-size:.92rem}
+.dialog h2{margin:0;font-size:1.2rem}
+.dialog ol{margin:0;padding-left:20px;color:var(--muted);line-height:1.5}
+.file{display:inline-flex;border:1px solid var(--line);border-radius:4px;padding:8px 12px;font-weight:600;cursor:pointer;margin-right:6px}
+.file input{position:absolute;width:1px;height:1px;opacity:0}
+.note{color:var(--muted);font-size:.84rem}
+.close{align-self:flex-end;border:1px solid var(--line);border-radius:4px;padding:6px 12px;font-weight:600}
+
+.burger{visibility:hidden}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  aside{position:fixed;left:0;top:0;bottom:0;width:min(86vw,var(--side));z-index:35;transform:translateX(-100%);transition:transform .2s;padding-top:env(safe-area-inset-top,0px)}
+  aside.show{transform:none;box-shadow:0 0 40px rgba(0,0,0,.3)}
+  .burger{visibility:visible}
+  .foot{left:0}
+  .det{grid-template-columns:1fr}
+  td.dircol,th.dircol{display:none}
+  table{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){aside{transition:none}}
+</style>
+
+<div class="app">
+<aside id="side" aria-label="Pages and filters">
+  <div class="sec">Pages</div>
+  <nav id="pages"></nav>
+  <div class="sec">Filters</div>
+  <div class="searchbox"><span aria-hidden="true">🔎</span><input id="q" type="search" placeholder="Search…" aria-label="Search films, directors, cinemas"></div>
+  <div id="filters"></div>
+  <div class="sec">Display</div>
+  <label class="toggleRow"><span>Hide seen films <span class="note" style="display:block">Tap a ribbon once for watchlist, twice for seen</span></span><input type="checkbox" id="hideSeen"></label>
+  <button class="toggleRow" id="openLb" style="width:100%">IMDb / Letterboxd import</button>
+</aside>
+
+<main>
+  <header class="mast">
+    <button class="burger" id="burger" aria-label="Open filters">☰</button>
+    <h1>KINOKIEZ<span class="city">BERLIN</span></h1>
+    <button class="me" id="meBtn" aria-label="Your lists and IMDb / Letterboxd import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+  </header>
+  <div class="strap">Every showtime in Berlin, in one place</div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th class="bm"><button data-sort="wl" aria-label="Sort by watchlist"><span class="arr">▼</span>🔖</button></th>
+        <th><button data-sort="title">Title <span class="arr" id="arr-title"></span></button></th>
+        <th class="dircol"><button data-sort="dir">Director <span class="arr" id="arr-dir"></span></button></th>
+        <th><button data-sort="shows">Screenings <span class="arr" id="arr-shows"></span></button></th>
+        <th class="num"><button data-sort="year">Year <span class="arr" id="arr-year"></span></button></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div id="fests" class="fests" hidden></div>
+  <div id="empty" class="empty" hidden>No films match these filters. Remove one from the bar below.</div>
+</main>
+</div>
+
+<div class="foot" id="foot"></div>
+
+<div class="overlay" id="showDialog" hidden><div class="dialog show" role="dialog" aria-modal="true" id="showBody"></div></div>
+
+<div class="overlay" id="lbDialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <h2 id="lbTitle">Your lists</h2>
+    <p class="note" id="myCounts"></p>
+    <h2 style="font-size:1rem">Import from IMDb</h2>
+    <ol>
+      <li>On imdb.com open your Watchlist, click the ⋯ menu and choose Export. Do the same on Your Ratings for films you've seen.</li>
+      <li>IMDb emails or downloads a CSV (check Exports in your account if it doesn't download).</li>
+    </ol>
+    <h2 style="font-size:1rem">Or from Letterboxd</h2>
+    <ol><li>Settings, then Data, then Export your data. Unzip it and use <b>watchlist.csv</b> and <b>watched.csv</b>.</li></ol>
+    <div>
+      <label class="file">Watchlist CSV<input type="file" id="lbWatchlist" accept=".csv,text/csv"></label>
+      <label class="file">Seen / ratings CSV<input type="file" id="lbWatched" accept=".csv,text/csv"></label>
+    </div>
+    <p class="note">Either site's CSV works in either box. Films are matched by title and year, or by director and year, so German release titles still match.</p>
+    <p class="note" id="lbStatus">Lists stay in this browser only.</p>
+    <button class="close" id="lbClose">Done</button>
+  </div>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = s => (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)/g,'')
+  .replace(/^(the|a|an|der|die|das) /,'').replace(/[^a-z0-9]+/g,' ').trim();
+const toISO = d => { const [dd,mm,yy]=d.split('.'); return `20${yy}-${mm}-${dd}`; };
+const today = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin'}).format(new Date());
+const wd = iso => new Date(iso+'T12:00').toLocaleDateString('en-GB',{weekday:'short'});
+
+/* original language, guessed from the first production country */
+const LANG = [
+  [/USA|Großbritannien|GB|UK|Irland|Kanada|Australien|Neuseeland|England|Schottland/,'English'],
+  [/Frankreich|Belgien|Senegal/,'French'],[/Deutschland|Österreich|Schweiz|DDR/,'German'],
+  [/Italien/,'Italian'],[/Spanien|Mexiko|Argentinien|Chile|Kolumbien|Kuba|Peru|Uruguay/,'Spanish'],
+  [/Japan/,'Japanese'],[/Südkorea|Korea/,'Korean'],[/China|Taiwan|Hongkong/,'Chinese'],
+  [/Indien/,'Hindi'],[/Polen/,'Polish'],[/Iran/,'Persian'],[/Türkei/,'Turkish'],[/Dänemark/,'Danish'],
+  [/Schweden/,'Swedish'],[/Norwegen/,'Norwegian'],[/Finnland/,'Finnish'],[/Brasilien|Portugal/,'Portuguese'],
+  [/Russland|Sowjetunion/,'Russian'],[/Ukraine/,'Ukrainian'],[/Griechenland/,'Greek'],[/Israel/,'Hebrew'],
+  [/Ägypten|Libanon|Palästina|Tunesien|Marokko|Syrien/,'Arabic'],[/Niederlande/,'Dutch'],[/Ungarn/,'Hungarian'],
+  [/Rumänien/,'Romanian'],[/Tschechien/,'Czech'],[/Georgien/,'Georgian'],[/Thailand/,'Thai'],[/Philippinen/,'Filipino']
+];
+const guessLang = land => { const first=(land||'').split(/[,/]/)[0]; for (const [re,l] of LANG) if (re.test(first)) return l; return 'Other'; };
+
+const GENRE_EN = {Abenteuer:'Adventure',Action:'Action',Actionkomödie:'Action comedy',Actionthriller:'Action thriller',Animation:'Animation',Anime:'Anime',Ballett:'Ballet',Beziehungskomödie:'Romantic comedy',Biografie:'Biopic','Coming of Age':'Coming of age',Dokumentarfilm:'Documentary',Drama:'Drama',Dramödie:'Dramedy',Epos:'Epic',Erotik:'Erotic',Experimentalfilm:'Experimental',Familienfilm:'Family',Familienkomödie:'Family comedy',Fantasy:'Fantasy',Fantasyabenteuer:'Fantasy',Fantasykomödie:'Fantasy comedy',Heimatfilm:'Heimatfilm',Historiendrama:'Historical drama',Historienfilm:'Historical',Horror:'Horror',Horrorkomödie:'Horror comedy',Horrorparodie:'Horror comedy',Horrorthriller:'Horror thriller',Jugenddrama:'Teen drama',Jugendfilm:'Teen',Kinderfilm:'Kids',Kinderkrimi:'Kids',Komödie:'Comedy',Kriegsfilm:'War',Krimi:'Crime',Krimidrama:'Crime drama',Kriminalkomödie:'Crime comedy',Künstlerfilm:'Art film',Kurzfilme:'Shorts',Literaturverfilmung:'Literary adaptation',Märchenfilm:'Fairy tale',Melodram:'Melodrama',Musical:'Musical',Musikfilm:'Music',Naturdoku:'Nature doc',Opernfilm:'Opera',Opernübertragung:'Opera broadcast',Porträt:'Portrait',Psychothriller:'Psychological thriller',Romantikkomödie:'Romantic comedy',Romanze:'Romance',Sandalenfilm:'Sword and sandal','Schwarze Komödie':'Black comedy','Science Fiction':'Sci-fi','SciFi-Thriller':'Sci-fi thriller',Serie:'Series',Sportfilm:'Sports',Stummfilm:'Silent',Tanzfilm:'Dance',Thriller:'Thriller',Tragikomödie:'Tragicomedy',Tragödie:'Tragedy',Weihnachtsfilm:'Christmas',Western:'Western'};
+/* language "formats" for one screening */
+const isOrig = fl => /OV|OmU|Omengl/i.test(fl);           // not dubbed
+const FORMATS = {
+  orig:{label:'Original version (OV)', sub:'All non-dubbed screenings', test:s=>isOrig(s.flag)},
+  de:{label:'German & dubbed', sub:'No language tag (usually German audio)', test:s=>!s.flag||/^DF/.test(s.flag)},
+  omu:{label:'German subtitles (OmU)', sub:'Original with German subtitles', test:s=>/OmU/.test(s.flag)},
+  engsub:{label:'English subtitles', sub:'OmenglU, or German films with English subs', test:s=>/engl/i.test(s.flag)},
+};
+
+/* cinema subscriptions (as of Oct 2026, check prices before signing up) */
+const CARDS = {
+  yorck:{label:'Yorck Unlimited', price:'€19.90/mo, 12-mo min', cinemas:['Babylon Kreuzberg','Blauer Stern','Capitol Dahlem','Cinema Paris','Delphi Filmpalast','Delphi LUX','Filmtheater am Friedrichshain','Kant Kino','International','Neues Off','Odeon','Passage','Rollberg Kinos','Yorck/New Yorck']},
+  cineville:{label:'Cineville', price:'€24/mo (€22 under 26)', cinemas:['Bali-Kino','BrotfabrikKINO','B-ware! Ladenkino','City Kino Wedding','Filmkunst 66','Filmrauschpalast','fsk','Hackesche Höfe Kino','Il Kino','KLICK Kino','Sputnik Südstern','Wolf Kino']},
+  cinfinity:{label:'Cinfinity', price:'€15.55/mo, no min', cinemas:['Central','Toni & Tonino','Moviemento']},
+  uci:{label:'UCI Unlimited', price:'from €17.90/mo', cinemas:['UCI Kinowelt am Eastgate','UCI Luxe Mercedes Platz','UCI Kinowelt Gropius Passagen']},
+};
+const cardsFor = name => Object.keys(CARDS).filter(k=>CARDS[k].cinemas.includes(name));
+
+/* ---------- state ---------- */
+const saved = store.get('bc.filters', {});
+const S = {
+  page: 'all', q:'',
+  day: saved.day||'week', time: saved.time||'any', lang: saved.lang ?? '', format: saved.format||'', card: saved.card||'', len: saved.len||'',
+  districts: saved.districts||[], cinemas: saved.cinemas||[], genres: saved.genres||[],
+  hideSeen: !!saved.hideSeen, sort:{key:'shows',dir:-1}, open:null, openDay:null, menu:null,
+  marks: Object.fromEntries(Object.entries(store.get('bc.marks',{})).map(([k,m])=>[k, m.st!==undefined?m:{st:m.seen?2:m.wl?1:0}])), lb: store.get('bc.lists',{watchlist:[],watched:[],src:{}})
+};
+const persist = () => store.set('bc.filters',{len:S.len,card:S.card,day:S.day,time:S.time,lang:S.lang,format:S.format,districts:S.districts,cinemas:S.cinemas,genres:S.genres,hideSeen:S.hideSeen});
+let FILMS=[], CINEMAS={}, DAYS=[];
+
+const LENS = {short:'Under 100 min', mid:'100 to 130 min', long:'Over 130 min'};
+const TIMES = {any:['Any',''],morning:['Morning','8h–12h',0,12],afternoon:['Afternoon','12h–18h',12,18],evening:['Evening','18h–00h',18,24],late:['After 21h','21h–00h',21,24]};
+
+/* ---------- data ---------- */
+function prep(data){
+  CINEMAS = data.cinemas; INFO = data.cinemaInfo || {};
+  const t = today(), recent = new Date(Date.now()-14*864e5).toISOString().slice(0,10);
+  FILMS = data.films.map(f=>{
+    // berlin.de sometimes bakes the language into the title, e.g. "Naza (OmU)"
+    const tag = f.title.match(/\s*\(((?:OV|OmU|Om\w*U|DF\w*)[^)]*)\)\s*$/);
+    f.titleFlag = tag ? tag[1] : '';
+    if (tag) f.title = f.title.slice(0, tag.index);
+    f.title = f.title.replace(/\s*\((19|20)\d\d\)\s*$/,'');
+    f.key = norm(f.title)+'|'+(f.Jahr||'');
+    f.mins = parseInt(f['Länge'])||0;
+    f.special = specialKind(f); f.isEvent = !!f.special;
+    f.lang = guessLang(f.Land);
+    f.genres = [...new Set((f.Genre||'').split(/,\s*/).filter(Boolean).map(g=>GENRE_EN[g]||g))];
+    f.isNew = f.Filmstart ? toISO(f.Filmstart) >= recent : false;
+    f.shows = f.s.flatMap(([cid,date,times])=>times.split(',').map(x=>{
+      const i=x.indexOf(' '); const time=i<0?x:x.slice(0,i); const flag=(i<0?'':x.slice(i+1)) || f.titleFlag;
+      const [name,district] = CINEMAS[cid]||['',''];
+      const s = {cid,name,district,date:toISO(date),time,flag,h:parseInt(time)};
+      s.en = /engl/i.test(flag) || (isOrig(flag) && f.lang==='English');
+      return s;
+    })).filter(s=>s.date>=t);
+    return f;
+  }).filter(f=>f.shows.length);
+  DAYS = [...new Set(FILMS.flatMap(f=>f.shows.map(s=>s.date)))].sort();
+  if (S.day!=='week' && !DAYS.includes(S.day)) S.day='week';
+  document.querySelector('.strap').textContent = `Every showtime in Berlin · updated ${new Date(data.updated).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
+  renderAll();
+}
+
+/* ---------- filtering ---------- */
+const surnames = s => (s||'').split(/,|&| und | and /).map(x=>norm(x).split(' ').pop()).filter(x=>x&&x.length>2);
+const lbHas = (list,f) => {
+  const t=norm(f.title), y=parseInt(f.Jahr)||0, ds=f._ds||(f._ds=surnames(f.Regie));
+  return list.some(e=>{
+    const yearOK = !y||!e.y||Math.abs(y-e.y)<=1;
+    if (!yearOK) return false;
+    if (e.t.includes(t)) return true;
+    return y && e.y && ds.length && e.d.some(d=>ds.includes(d));   // German title, same director + year
+  });
+};
+const mark = f => S.marks[f.key]||{};
+/* ribbon cycles: none -> watchlist -> seen -> none. A manual choice overrides imported lists. */
+const stateOf = f => { const m=mark(f); if (m.st!==undefined) return m.st; return lbHas(S.lb.watched,f)?2:lbHas(S.lb.watchlist,f)?1:0; };
+const onWl = f => stateOf(f)===1;
+const isSeen = f => stateOf(f)===2;
+
+function showOK(s, f, skip){
+  if (skip!=='day' && S.day!=='week' && s.date!==S.day) return false;
+  if (skip!=='time' && S.time!=='any'){ const [, ,a,b]=TIMES[S.time]; if (s.h<a||s.h>=b) return false; }
+  if (skip!=='district' && S.districts.length && !S.districts.includes(s.district)) return false;
+  if (skip!=='card' && S.card && !CARDS[S.card].cinemas.includes(s.name)) return false;
+  if (skip!=='cinema' && S.cinemas.length && !S.cinemas.includes(s.cid)) return false;
+  if (skip!=='format' && S.format && !FORMATS[S.format].test(s)) return false;
+  if (skip!=='lang' && S.lang){
+    if (S.lang==='English'){ if(!s.en) return false; }
+    else if (f.lang!==S.lang || !isOrig(s.flag)) return false;
+  }
+  return true;
+}
+function filmOK(f, skip){
+  if (S.page==='new' && !f.isNew) return false;
+  if (S.page==='classics' && !((parseInt(f.Jahr)||9999) < 2000)) return false;
+  if (S.page==='watchlist' && !onWl(f)) return false;
+  if (S.page==='events' && !(f.isEvent && f.special!=='Festival')) return false;
+  if (S.page==='festivals' && f.special!=='Festival') return false;
+  if (S.page!=='festivals' && f.special==='Festival') return false;          // festivals aren't films
+  if (S.page!=='events' && f.special==='Sneak preview') return false;        // sneaks are secret films
+  if (skip!=='len' && S.len){ const m=f.mins; if (!m) return false; if (S.len==='short'&&m>=100) return false; if (S.len==='mid'&&(m<100||m>130)) return false; if (S.len==='long'&&m<=130) return false; }
+  if (S.hideSeen && isSeen(f)) return false;
+  if (skip!=='genre' && S.genres.length && !f.genres.some(g=>S.genres.includes(g))) return false;
+  if (S.q){
+    const q=norm(S.q);
+    if (!norm(`${f.title} ${f.Regie||''}`).includes(q) && !f.shows.some(s=>norm(s.name).includes(q))) return false;
+  }
+  return true;
+}
+const visible = skip => FILMS.map(f=>({f,shows:filmOK(f,skip)?f.shows.filter(s=>showOK(s,f,skip)):[]})).filter(x=>x.shows.length);
+
+/* ---------- sidebar ---------- */
+const PAGES = [['all','All the movies'],['new','New releases'],['classics','Classics'],['festivals','Festivals'],['events','Sneaks & specials'],['watchlist','Watchlist']];
+/* only things berlin.de marks clearly: sneaks, live broadcasts, concert films, festivals */
+function specialKind(f){
+  const t=f.title, g=f.Genre||'';
+  // a real film has one named director; sneaks and festivals have none or "various"
+  const noDirector = !f.Regie || /^(versch|verschiedene|various|div\.)/i.test(f.Regie);
+  if (/festival/i.test(t) && noDirector) return 'Festival';
+  if (/\bsneak\b/i.test(t) && noDirector) return 'Sneak preview';
+  if (/Musikfilm|Konzertfilm/.test(g)) return 'Concert / music film';
+  if (/royal ballet|bolshoi|met opera|opera 20\d\d|live viewing/i.test(t) || /Opernübertragung|Ballett/.test(g)) return 'Live broadcast';
+  return '';
+}
+function renderPages(){
+  document.getElementById('pages').innerHTML = PAGES.map(([k,l])=>{
+    const n = k==='watchlist' ? FILMS.filter(onWl).length : '';
+    return `<button class="page" data-page="${k}" aria-current="${S.page===k}">${l}${n!==''?`<small>${n}</small>`:''}</button>`;
+  }).join('');
+}
+function filterBlock(id, label, on, menuHTML){
+  return `<div class="f ${on?'on':''}"><button class="fbtn" data-menu="${id}" aria-expanded="${S.menu===id}"><span>${label}</span>${on?`<span class="x" data-clear="${id}" aria-label="Clear">×</span>`:''}</button>${S.menu===id?`<div class="menu">${menuHTML}</div>`:''}</div>`;
+}
+function opt(attr,val,checked,label,sub='',n=''){ return `<button class="opt" ${attr}="${esc(val)}" aria-checked="${checked}">${label}${n!==''?` <span class="n">(${n})</span>`:''}${sub?`<span class="sub">${sub}</span>`:''}</button>`; }
+function chk(attr,val,checked,label,n){ return `<label class="check"><input type="checkbox" ${attr}="${esc(val)}" ${checked?'checked':''}> ${esc(label)} <span class="n" style="color:var(--muted)">(${n})</span></label>`; }
+
+function renderFilters(){
+  const t = today(), tomorrow = DAYS[1];
+  const dayLabel = d => d==='week'?'This week':d===t?'Today':d===tomorrow&&DAYS[0]===t?'Tomorrow':new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+  const dayMenu = opt('data-day','week',S.day==='week','This week') + DAYS.map(d=>opt('data-day',d,S.day===d,dayLabel(d))).join('');
+  const timeMenu = Object.entries(TIMES).map(([k,[l,sub]])=>opt('data-time',k,S.time===k,l,sub?`(${sub})`:'')).join('');
+
+  // counts respect every other active filter
+  const cnt = (skip, keyFn) => { const m={}; visible(skip).forEach(({f,shows})=>{ new Set(shows.flatMap(s=>[].concat(keyFn(s,f)))).forEach(k=>m[k]=(m[k]||0)+1); }); return m; };
+  const dc = cnt('district', s=>s.district), cc = cnt('cinema', s=>s.cid), gc = cnt('genre', (s,f)=>f.genres);
+  const districts = [...new Set(Object.values(CINEMAS).map(c=>c[1]))].sort();
+  const distMenu = districts.map(d=>chk('data-district',d,S.districts.includes(d),d,dc[d]||0)).join('');
+  const cinMenu = Object.entries(CINEMAS).sort((a,b)=>a[1][0].localeCompare(b[1][0])).map(([id,[n]])=>chk('data-cinema',id,S.cinemas.includes(id),n,cc[id]||0)).join('');
+  const genres = [...new Set(FILMS.flatMap(f=>f.genres))].sort();
+  const genMenu = genres.map(g=>chk('data-genre',g,S.genres.includes(g),g,gc[g]||0)).join('');
+
+  // language menu: formats on top, then languages with film counts
+  const lc = {}; visible('lang').forEach(({f,shows})=>{ if (shows.some(s=>s.en)) lc.English=(lc.English||0)+1; if (f.lang!=='English' && shows.some(s=>isOrig(s.flag))) lc[f.lang]=(lc[f.lang]||0)+1; });
+  const others = Object.entries(lc).filter(([l])=>l!=='English').sort((a,b)=>b[1]-a[1]);
+  const langMenu =
+    Object.entries(FORMATS).map(([k,v])=>opt('data-format',k,S.format===k,v.label,v.sub)).join('') +
+    `<div class="mhead">Top languages</div>` + opt('data-lang','English',S.lang==='English','English','English original or English subtitles',lc.English||0) +
+    `<div class="mhead">Others</div>` + others.map(([l,n])=>opt('data-lang',l,S.lang===l,l,'',n)).join('');
+  const langLabel = [S.lang && `${S.lang} (${lc[S.lang]||0})`, S.format && FORMATS[S.format].label].filter(Boolean).join(' · ') || 'Language : All';
+
+  const cardc = {}; visible('card').forEach(({shows})=>new Set(shows.flatMap(s=>cardsFor(s.name))).forEach(k=>cardc[k]=(cardc[k]||0)+1));
+  const cardMenu = Object.entries(CARDS).map(([k,c])=>opt('data-card',k,S.card===k,c.label,`${c.price} · ${c.cinemas.length} cinemas`,cardc[k]||0)).join('');
+  const cinName = id => CINEMAS[id]?.[0]||id;
+  document.getElementById('filters').innerHTML =
+    filterBlock('day', S.day==='week'?'This week':dayLabel(S.day), S.day!=='week', dayMenu) +
+    filterBlock('time', S.time==='any'?'Time : Any':`${TIMES[S.time][0]} (${TIMES[S.time][1]})`, S.time!=='any', timeMenu) +
+    filterBlock('card', S.card?CARDS[S.card].label:'Cards : All', !!S.card, cardMenu) +
+    filterBlock('district', S.districts.length?S.districts.join(', '):'Districts : All', S.districts.length>0, distMenu) +
+    filterBlock('cinema', S.cinemas.length?S.cinemas.map(cinName).join(', '):'Cinemas : All', S.cinemas.length>0, cinMenu) +
+    filterBlock('lang', langLabel, !!(S.lang||S.format), langMenu) +
+    filterBlock('len', S.len?LENS[S.len]:'Length : Any', !!S.len, Object.entries(LENS).map(([k,l])=>opt('data-len',k,S.len===k,l)).join('')) +
+    filterBlock('genre', S.genres.length?S.genres.join(', '):'Genres : All', S.genres.length>0, genMenu);
+  document.getElementById('hideSeen').checked = S.hideSeen;
+}
+
+/* ---------- table ---------- */
+function festLink(f){
+  const host = f.web ? new URL(f.web).hostname.replace(/^www\./,'') : '';
+  // some entries point to the hosting cinema instead of the festival itself
+  const isVenue = /babylon|lichtblick|yorck|kino/i.test(host) && !/festival/i.test(host);
+  if (f.web) return `<a class="act" href="${esc(f.web)}" target="_blank" rel="noopener"><span class="ic">🎬</span><span>${isVenue?'Program on the cinema’s site':'Festival website'}<small>${esc(host)}</small></span></a>`;
+  return `<a class="act" href="https://www.berlin.de/kino/_bin/filmdetail.php/${f.id}/" target="_blank" rel="noopener"><span class="ic">🎬</span><span>Details on berlin.de<small>No festival website listed</small></span></a>`;
+}
+function renderFests(list){
+  const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('fests').innerHTML = list.sort((a,b)=>a.shows[0].date.localeCompare(b.shows[0].date)).map(({f,shows})=>{
+    const ds=[...new Set(shows.map(s=>s.date))].sort();
+    const venues=[...new Map(shows.map(s=>[s.cid,s])).values()];
+    return `<article class="fest">
+      <h3>${esc(f.title)}</h3>
+      <div class="fdates">${fmt(ds[0])}${ds.length>1?' – '+fmt(ds[ds.length-1]):''}</div>
+      <div class="fvenues">${venues.map(v=>`<span>${esc(v.name)} <i>${esc(v.district)}</i></span>`).join('')}</div>
+      ${f.desc?`<p>${esc(f.desc)}</p><p class="src">Description in German, from berlin.de</p>`:''}
+      ${festLink(f)}
+    </article>`;}).join('');
+}
+function renderTable(){
+  let list = visible();
+  const fest = S.page==='festivals';
+  document.querySelector('.tablewrap').hidden = fest;
+  document.getElementById('fests').hidden = !fest;
+  if (fest){ renderFests(list); document.getElementById('empty').hidden = list.length>0; renderFoot(list.length); return; }
+  const k=S.sort.key, d=S.sort.dir;
+  const val = ({f,shows}) => k==='title'?norm(f.title):k==='dir'?norm(f.Regie||'~'):k==='year'?(parseInt(f.Jahr)||0):k==='wl'?(onWl(f)?1:0):shows.length;
+  list.sort((a,b)=>{ const x=val(a),y=val(b); return (x<y?-1:x>y?1:0)*d || b.shows.length-a.shows.length; });
+  if (k!=='wl') list.sort((a,b)=>onWl(b.f)-onWl(a.f)); // watchlist films float to top
+  ['title','dir','shows','year'].forEach(c=>{ document.getElementById('arr-'+c).textContent = k===c?(d>0?'▲':'▼'):'◆'; });
+  document.getElementById('rows').innerHTML = list.map(row).join('');
+  document.getElementById('empty').hidden = list.length>0;
+  renderFoot(list.length);
+}
+const bmSVG = '<svg viewBox="0 0 22 26"><path d="M3 2h16v22l-8-6-8 6z"/></svg>';
+const seenSVG = '<svg viewBox="0 0 22 26"><path d="M3 2h16v22l-8-6-8 6z"/><path class="ck" d="M7 10.5l3 3 5.5-6"/></svg>';
+function festSpan(f){
+  const ds=[...new Set(f.shows.map(s=>s.date))].sort(), c=new Set(f.shows.map(s=>s.cid)).size;
+  const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  return `${fmt(ds[0])}${ds.length>1?' – '+fmt(ds[ds.length-1]):''} · ${c} cinema${c>1?'s':''}`;
+}
+function row({f,shows}){
+  const open = S.open===f.id;
+  const langs = [...new Set(shows.map(s=>s.en?'EN':isOrig(s.flag)?'OV':'DE'))];
+  const st = stateOf(f);
+  let html = `<tr class="film ${open?'open':''} ${st===2?'faded':''}" data-film="${f.id}">
+    <td class="bm"><button class="bmk st${st}" data-wl="${esc(f.key)}" aria-label="${['Add to watchlist','On watchlist, tap to mark seen','Seen, tap to clear'][st]}" title="${['Add to watchlist','Mark as seen','Clear'][st]}">${st===2?seenSVG:bmSVG}</button></td>
+    <td><div class="ttl">${esc(f.title)}${f.isNew?'<span class="new" title="New release">N</span>':''}${lbHas(S.lb.watchlist,f)?`<span class="lb">${(S.lb.src.watchlist||'watchlist').toUpperCase()}</span>`:''}${isSeen(f)?'<span class="seen">SEEN</span>':''}</div>
+      ${f.special?`<div class="gen">${f.special==='Festival'?festSpan(f):esc(f.special)}</div>`:''}</td>
+    <td class="dircol dir">${esc(f.Regie||'')}</td>
+    <td>${shows.length} <span class="lang">${langs.join(' / ')}</span></td>
+    <td class="num">${esc(f.Jahr||'')}</td></tr>`;
+  if (open) html += `<tr class="detail"><td colspan="5">${detail(f,shows)}</td></tr>`;
+  return html;
+}
+function slotHTML(f,s){
+  return `<div class="slot"><button class="tm btn" data-show="${f.id}|${s.cid}|${s.date}|${s.time}|${esc(s.flag)}" aria-label="Tickets and details for ${s.time}">${s.time}</button><span class="dot ${isOrig(s.flag)||s.en?'':'de'}"></span><a class="cinlink" href="https://www.berlin.de/kino/_bin/kinodetail.php/${s.cid}" target="_blank" rel="noopener">${esc(s.name)}</a><span class="dist">${esc(s.district)}</span>${cardsFor(s.name).map(k=>`<span class="cardtag">${CARDS[k].label.split(' ')[0]}</span>`).join('')}${s.flag?`<span class="vo ${s.en?'en':''}">${esc(s.flag)}</span>`:''}</div>`;
+}
+function detail(f,shows){
+  const sorted = [...shows].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)||a.name.localeCompare(b.name));
+  const days = [...new Set(sorted.map(s=>s.date))];
+  const q = encodeURIComponent(f.title + (f.Jahr?' '+f.Jahr:''));
+  let sched;
+  if (sorted.length <= 8){
+    // few screenings: list them all under day headings, no tabs to click through
+    sched = days.map(d=>`<div class="dayhead">${new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div><div class="slots">${sorted.filter(s=>s.date===d).map(s=>slotHTML(f,s)).join('')}</div>`).join('');
+  } else {
+    if (!days.includes(S.openDay)) S.openDay = days[0];
+    sched = `<div class="tabs" role="tablist">${days.map(d=>`<button class="tab" role="tab" data-oday="${d}" aria-selected="${d===S.openDay}"><span class="wd">${wd(d)}</span><span class="dn">${d.slice(8)}</span></button>`).join('')}</div>
+      <div class="slots">${sorted.filter(s=>s.date===S.openDay).map(s=>slotHTML(f,s)).join('')}</div>`;
+  }
+  return `<div class="det">
+    <div class="card">
+      <h3>${esc(f.title)}</h3>
+      <div class="facts">${[f.Jahr, f['Länge'], f.Land].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="links">
+        <a href="https://letterboxd.com/search/${q}/" target="_blank" rel="noopener">Letterboxd</a>
+        <a href="https://www.imdb.com/find/?q=${q}" target="_blank" rel="noopener">IMDb</a>
+      </div>
+    </div>
+    <div class="sched">${sched}</div></div>`;
+}
+
+/* ---------- footer chips ---------- */
+function renderFoot(n){
+  const chips = [];
+  if (S.day!=='week') chips.push(['day', S.day===today()?'Today':wd(S.day)+' '+S.day.slice(8)]);
+  if (S.time!=='any') chips.push(['time', TIMES[S.time][0]]);
+  if (S.card) chips.push(['card', CARDS[S.card].label]);
+  if (S.len) chips.push(['len', LENS[S.len]]);
+  if (S.districts.length) chips.push(['district', S.districts.join(', ')]);
+  if (S.cinemas.length) chips.push(['cinema', S.cinemas.length===1?CINEMAS[S.cinemas[0]][0]:S.cinemas.length+' cinemas']);
+  if (S.lang) chips.push(['lang', S.lang]);
+  if (S.format) chips.push(['format', FORMATS[S.format].label.split(' (')[0]]);
+  if (S.genres.length) chips.push(['genre', S.genres.join(', ')]);
+  if (S.q) chips.push(['q', '“'+S.q+'”']);
+  document.getElementById('foot').innerHTML = `<div class="cnt">${n}<br>films</div>` + chips.map(([k,l])=>`<button class="pill" data-clear="${k}">${esc(l)} <b>✕</b></button>`).join('');
+}
+
+function clear(k){
+  if (k==='card') S.card='';
+  if (k==='len') S.len='';
+  if (k==='day') S.day='week'; if (k==='time') S.time='any'; if (k==='district') S.districts=[];
+  if (k==='cinema') S.cinemas=[]; if (k==='genre') S.genres=[]; if (k==='format') S.format='';
+  if (k==='lang'){ S.lang=''; if (!document.querySelector('.foot [data-clear="format"]')) S.format=''; }
+  if (k==='q'){ S.q=''; document.getElementById('q').value=''; }
+}
+function renderAll(){ renderPages(); renderFilters(); renderTable(); persist(); }
+
+/* ---------- events ---------- */
+document.getElementById('side').addEventListener('click', e=>{
+  const x = e.target.closest('[data-clear]'); if (x){ e.stopPropagation(); clear(x.dataset.clear); S.menu=null; return renderAll(); }
+  const p = e.target.closest('[data-page]'); if (p){ S.page=p.dataset.page; S.open=null; return renderAll(); }
+  const m = e.target.closest('[data-menu]'); if (m){ S.menu = S.menu===m.dataset.menu?null:m.dataset.menu; return renderFilters(); }
+  const o = e.target.closest('.opt'); if (o){
+    if (o.dataset.day) S.day=o.dataset.day;
+    if (o.dataset.time) S.time=o.dataset.time;
+    if (o.dataset.card) S.card = S.card===o.dataset.card?'':o.dataset.card;
+    if (o.dataset.len) S.len = S.len===o.dataset.len?'':o.dataset.len;
+    if (o.dataset.format) S.format = S.format===o.dataset.format?'':o.dataset.format;
+    if (o.dataset.lang) S.lang = S.lang===o.dataset.lang?'':o.dataset.lang;
+    if (!o.dataset.format && !o.dataset.lang) S.menu=null;
+    return renderAll();
+  }
+});
+document.getElementById('side').addEventListener('change', e=>{
+  const t=e.target, tog=(arr,v)=>arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];
+  if (t.dataset.district) S.districts=tog(S.districts,t.dataset.district);
+  if (t.dataset.cinema) S.cinemas=tog(S.cinemas,t.dataset.cinema);
+  if (t.dataset.genre) S.genres=tog(S.genres,t.dataset.genre);
+  if (t.id==='hideSeen') S.hideSeen=t.checked;
+  renderAll();
+});
+document.getElementById('q').addEventListener('input', e=>{ S.q=e.target.value; renderPages(); renderTable(); });
+document.getElementById('foot').addEventListener('click', e=>{ const x=e.target.closest('[data-clear]'); if(x){ clear(x.dataset.clear); renderAll(); } });
+document.querySelector('thead').addEventListener('click', e=>{
+  const b=e.target.closest('[data-sort]'); if(!b) return; const k=b.dataset.sort;
+  S.sort = {key:k, dir: S.sort.key===k ? -S.sort.dir : (k==='title'||k==='dir'?1:-1)}; renderTable();
+});
+document.getElementById('rows').addEventListener('click', e=>{
+  const w=e.target.closest('[data-wl]'); if(w){ e.stopPropagation();
+    const f=FILMS.find(x=>x.key===w.dataset.wl); const m=S.marks[w.dataset.wl] ||= {};
+    m.st = (stateOf(f)+1)%3; store.set('bc.marks',S.marks); renderPages(); return renderTable(); }
+  const sh=e.target.closest('[data-show]'); if(sh){ e.stopPropagation(); return openShow(sh.dataset.show); }
+  const d=e.target.closest('[data-oday]'); if(d){ S.openDay=d.dataset.oday; return renderTable(); }
+  if (e.target.closest('a')) return;
+  const r=e.target.closest('tr.film'); if(r){ S.open = S.open===r.dataset.film?null:r.dataset.film; S.openDay = S.day!=='week'?S.day:null; renderTable(); }
+});
+const side=document.getElementById('side');
+document.getElementById('burger').addEventListener('click', ()=>side.classList.toggle('show'));
+document.querySelector('main').addEventListener('click', e=>{ if(!e.target.closest('#burger')) side.classList.remove('show'); });
+
+/* showtime popup: cinema link, calendar, tickets, address, cards, prices */
+const BOOK = [
+  [n=>CARDS.yorck.cinemas.includes(n), 'https://www.yorck.de/', 'yorck.de'],
+  [n=>/^CineStar|KulturBrauerei/.test(n), 'https://www.cinestar.de/', 'cinestar.de'],
+  [n=>/^UCI/.test(n), 'https://www.uci-kinowelt.de/', 'uci-kinowelt.de'],
+  [n=>/^Cineplex/.test(n), 'https://www.cineplex.de/', 'cineplex.de'],
+  [n=>/^CinemaxX/.test(n), 'https://www.cinemaxx.de/', 'cinemaxx.de'],
+];
+function bookingFor(name){
+  for (const [t,u,d] of BOOK) if (t(name)) return {url:u, label:'Get tickets', sub:`Opens ${d}, then pick this screening`};
+  return {url:'https://www.google.com/search?q='+encodeURIComponent(name+' Berlin Kino Tickets'), label:'Find tickets', sub:'Searches for the cinema’s booking page'};
+}
+const PRICE_EN = [[/Erwachsene/g,'Adults'],[/Ermäßigt|ermäßigt|Ermässigt|erm\./g,'reduced'],[/Ermäßigungen/g,'Discounts'],[/Kinder/g,'Children'],[/Jugendliche/g,'teens'],[/Jahre[n]?/g,'years'],[/bis einschl\./g,'up to'],[/Schüler(:innen|Innen)?/g,'pupils'],[/Studenten|Studierende|Student:innen/g,'students'],[/Rentner(:innen|Innen)?|Senioren/g,'seniors'],
+  [/Kinotag/g,'Cheap day'],[/Überlängenzuschl(a|ä)g(e)?|Aufschlag bei Überlänge|Zuschlag bei Überlänge|Überlängenaufschlag/g,'Long-film surcharge'],[/Zuschlag|Aufschlag/g,'surcharge'],[/Filmlänge/g,'running time'],[/Minuten/g,'min'],
+  [/Montag/g,'Monday'],[/Dienstag/g,'Tuesday'],[/Mittwoch/g,'Wednesday'],[/Donnerstag/g,'Thursday'],[/Freitag/g,'Friday'],[/Samstag/g,'Saturday'],[/Sonntag/g,'Sunday'],[/Feiertag(en|e)?/g,'holidays'],
+  [/\bMo\b/g,'Mon'],[/\bDi\b/g,'Tue'],[/\bMi\b/g,'Wed'],[/\bDo\b/g,'Thu'],[/\bFr\b/g,'Fri'],[/\bSa\b/g,'Sat'],[/\bSo\b/g,'Sun'],[/ und /g,' and '],[/ ab /g,' from '],[/ vor /g,' before '],[/ bis /g,' to '],[/Uhr/g,'h'],[/\bje\b|jeweils/g,'each'],[/(\d+),(\d\d) ?Euro/g,'€$1.$2'],[/(\d+),(\d\d)/g,'$1.$2'],[/ Euro/g,' €'],[/Gildepass/g,'Gilde pass']];
+const enPrices = t => PRICE_EN.reduce((x,[a,b])=>x.replace(a,b), t||'');
+const gcalDate = (d,t,addMin) => { const dt=new Date(`${d}T${t}:00`); dt.setMinutes(dt.getMinutes()+addMin); const p=n=>String(n).padStart(2,'0'); return `${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}T${p(dt.getHours())}${p(dt.getMinutes())}00`; };
+let INFO = {};
+function openShow(key){
+  const [fid,cid,date,time,flag] = key.split('|');
+  const f = FILMS.find(x=>x.id===fid), [name,district] = CINEMAS[cid]||['',''], info = INFO[cid]||{};
+  const len = parseInt(f['Länge'])||120;
+  const addr = [info.street, info.zip && info.zip+' Berlin'].filter(Boolean).join(', ');
+  const book = bookingFor(name);
+  const cal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(f.title+(flag?` (${flag})`:''))+
+    '&dates='+gcalDate(date,time,0)+'/'+gcalDate(date,time,len+15)+'&ctz=Europe/Berlin&location='+encodeURIComponent(name+(addr?', '+addr:''));
+  const cards = cardsFor(name).map(k=>CARDS[k].label);
+  const when = new Date(date+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('showBody').innerHTML = `
+    <a class="cinhead" href="${book.url}" target="_blank" rel="noopener"><span>${esc(name)}</span><span aria-hidden="true">↗</span></a>
+    <div class="when">${esc(f.title)} · ${when} · ${time}${flag?' · '+esc(flag):''}</div>
+    <a class="act" href="${cal}" target="_blank" rel="noopener"><span class="ic">📅</span><span>Add to Google Calendar</span></a>
+    <a class="act" href="${book.url}" target="_blank" rel="noopener"><span class="ic">🎟</span><span>${book.label}<small>${book.sub}</small></span></a>
+    ${addr?`<a class="act" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name+', '+addr)}" target="_blank" rel="noopener"><span class="ic">🗺</span><span>${esc(addr)}<small>${esc(district)}${info.stops?.length?' · near '+esc(info.stops.join(', ')):''}</small></span></a>`:''}
+    ${cards.length?`<div class="cards">🎫 ${cards.map(esc).join(', ')}</div>`:''}
+    ${info.prices?`<details><summary>Prices &amp; cheap days</summary><pre>${esc(enPrices(info.prices))}</pre><p class="fine">As listed by the cinema on berlin.de, roughly translated. Check at booking.</p></details>`:''}
+    <p class="fine">Ticket links open the cinema’s own site. Double-check the date and time before booking.</p>
+    <button class="close" id="showClose">Close</button>`;
+  document.getElementById('showDialog').hidden = false;
+}
+const showDlg = document.getElementById('showDialog');
+showDlg.addEventListener('click', e=>{ if (e.target===showDlg || e.target.id==='showClose') showDlg.hidden=true; });
+document.addEventListener('keydown', e=>{ if (e.key==='Escape'){ showDlg.hidden=true; document.getElementById('lbDialog').hidden=true; } });
+
+/* Letterboxd */
+const dlg=document.getElementById('lbDialog');
+function openLb(){ document.getElementById('myCounts').textContent = `${FILMS.filter(onWl).length} films from your watchlist are playing now. ${S.lb.watchlist.length} imported watchlist films, ${S.lb.watched.length} imported seen films.`; dlg.hidden=false; }
+document.getElementById('meBtn').addEventListener('click', openLb);
+document.getElementById('openLb').addEventListener('click', openLb);
+document.getElementById('lbClose').addEventListener('click', ()=>{ dlg.hidden=true; renderAll(); });
+dlg.addEventListener('click', e=>{ if(e.target===dlg){ dlg.hidden=true; renderAll(); } });
+function parseCSV(text){
+  const rows=[]; let row=[],cur='',q=false;
+  for (let i=0;i<text.length;i++){ const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true; else if(c===','){row.push(cur);cur='';} else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur='';} else if(c!=='\r') cur+=c; }
+  if(cur||row.length){row.push(cur);rows.push(row);} return rows;
+}
+function importLB(kind,file){
+  const r=new FileReader();
+  r.onload=()=>{
+    const rows=parseCSV(r.result.replace(/^\uFEFF/,'')), head=(rows.shift()||[]).map(h=>h.trim());
+    const col = n => head.indexOf(n);
+    const ti=col('Title')>=0?col('Title'):col('Name'), oi=col('Original Title'), yi=col('Year'), di=col('Directors');
+    const src = col('Const')>=0 ? 'IMDb' : 'Letterboxd';
+    const st=document.getElementById('lbStatus');
+    if (ti<0){ st.textContent='That file has no title column. Use the CSV exported from IMDb or Letterboxd.'; return; }
+    const entries = rows.filter(x=>x[ti]).map(x=>({t:[...new Set([norm(x[ti]), oi>=0?norm(x[oi]):''].filter(Boolean))], y:parseInt(x[yi])||0, d:di>=0?surnames(x[di]):[]}));
+    S.lb[kind] = (S.lb.src[kind] && S.lb.src[kind]!==src) ? S.lb[kind].concat(entries) : entries;
+    S.lb.src[kind]=src; store.set('bc.lists',S.lb);
+    st.textContent=`Imported ${entries.length} films from your ${src} ${kind==='watched'?'ratings / watched list':'watchlist'}. ${FILMS.filter(f=>lbHas(entries.length?entries:[],f)).length} are playing in Berlin now.`;
+    openLb();
+  };
+  r.readAsText(file);
+}
+document.getElementById('lbWatchlist').addEventListener('change', e=>e.target.files[0]&&importLB('watchlist',e.target.files[0]));
+document.getElementById('lbWatched').addEventListener('change', e=>e.target.files[0]&&importLB('watched',e.target.files[0]));
+
+fetch('data/showtimes.json').then(r=>r.json()).then(prep).catch(()=>{
+  document.getElementById('empty').hidden=false;
+  document.getElementById('empty').textContent='Could not load the showtime data file.';
+});
+</script>
