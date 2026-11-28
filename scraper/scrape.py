@@ -25,14 +25,18 @@ session.headers.update(HEADERS)
 
 
 def get(url):
+    last = ""
     for attempt in range(3):
         try:
             r = session.get(url, timeout=30)
-            r.raise_for_status()
-            return BeautifulSoup(r.text, "html.parser")
-        except requests.RequestException:
-            time.sleep(2 * (attempt + 1))
-    raise RuntimeError(f"failed: {url}")
+            if r.status_code == 200:
+                return BeautifulSoup(r.text, "html.parser")
+            last = f"HTTP {r.status_code}"
+        except requests.RequestException as e:
+            last = repr(e)
+        print(f"retry {attempt + 1} {url} -> {last}", file=sys.stderr)
+        time.sleep(2 * (attempt + 1))
+    raise RuntimeError(f"failed: {url} ({last})")
 
 
 def film_ids():
