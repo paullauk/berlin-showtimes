@@ -14,6 +14,7 @@ import re
 import sys
 import time
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import requests
@@ -61,17 +62,30 @@ def details(mid):
     return api(f"/movie/{mid}", language="en-US", append_to_response="credits,external_ids")
 
 
+def clean(t):
+    """'Naza (OmU)', 'Eisenhans (1982)', 'X (Extended Version)', 'Y 3D' -> plain title"""
+    t = re.sub(r"(\s*\([^)]*\))+\s*$", "", t)
+    t = re.sub(r"\s+(3D|2D)$", "", t)
+    return t.strip()
+
+
+def same_name(a, b):
+    return a == b or SequenceMatcher(None, a, b).ratio() >= 0.75  # berlin.de typos: Scorcese, Zviaguintsev
+
+
 def match(f):
-    title, year = f["title"], int(f.get("Jahr") or 0)
+    title, year = clean(f["title"]), int(f.get("Jahr") or 0)
+    queries = list(dict.fromkeys([title, title.replace(" - ", ": "), re.split(r" - |: ", title)[0]]))
     seen, cands = set(), []
-    for params in ({"year": year} if year else None, {}):
-        if params is None:
-            continue
-        for lang in ("de-DE", "en-US"):
-            for r in api("/search/movie", query=title, language=lang, include_adult="false", **params)["results"][:5]:
-                if r["id"] not in seen:
-                    seen.add(r["id"])
-                    cands.append(r)
+    for q in queries:
+        for params in ([{"year": year}] if year else []) + [{}]:
+            for lang in ("de-DE", "en-US"):
+                for r in api("/search/movie", query=q, language=lang, include_adult="false", **params)["results"][:5]:
+                    if r["id"] not in seen:
+                        seen.add(r["id"])
+                        cands.append(r)
+            if cands:
+                break
         if cands:
             break
     if year:
@@ -85,12 +99,10 @@ def match(f):
         dirs = {norm(c["name"]).split(" ")[-1] for c in d.get("credits", {}).get("crew", []) if c.get("job") == "Director"}
         score = 0
         if want and dirs:
-            if not want & dirs:
-                continue  # director doesn't match: wrong film
-            score += 2
+            score += 2 if any(same_name(a, b) for a in want for b in dirs) else -2
         if year and year_of(r) == year:
             score += 1
-        if norm(title) in (norm(d.get("title")), norm(d.get("original_title")), norm(r.get("title"))):
+        if norm(title) in (norm(d.get("title")), norm(d.get("original_title")), norm(r.get("title")), norm(r.get("original_title"))):
             score += 1
         if score > best_score:
             best, best_score = d, score
