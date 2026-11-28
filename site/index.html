@@ -185,6 +185,7 @@ tr.detail td{padding:0 10px 14px}
   table{min-width:0}
 }
 @media (prefers-reduced-motion:reduce){aside{transition:none}}
+.credits{margin:18px 4px 8px;font-size:.7rem;line-height:1.4}.credits a{color:inherit}
 </style>
 </head>
 <body>
@@ -199,6 +200,7 @@ tr.detail td{padding:0 10px 14px}
   <div class="sec">Display</div>
   <label class="toggleRow"><span>Hide seen films <span class="note" style="display:block">Tap a ribbon once for watchlist, twice for seen</span></span><input type="checkbox" id="hideSeen"></label>
   <button class="toggleRow" id="openLb" style="width:100%">IMDb / Letterboxd import</button>
+  <p class="note credits">Showtimes from <a href="https://www.berlin.de/kino/" target="_blank" rel="noopener">berlin.de</a>. Film languages from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 </aside>
 
 <main>
@@ -324,7 +326,7 @@ function prep(data){
     f.key = norm(f.title)+'|'+(f.Jahr||'');
     f.mins = parseInt(f['Länge'])||0;
     f.special = specialKind(f); f.isEvent = !!f.special;
-    f.lang = guessLang(f.Land);
+    f.lang = f.tl || guessLang(f.Land);   // TMDB's original language, else a guess from the country
     f.genres = [...new Set((f.Genre||'').split(/,\s*/).filter(Boolean).map(g=>GENRE_EN[g]||g))];
     f.isNew = f.Filmstart ? toISO(f.Filmstart) >= recent : false;
     f.shows = f.s.flatMap(([cid,date,times])=>times.split(',').map(x=>{
@@ -345,11 +347,13 @@ function prep(data){
 /* ---------- filtering ---------- */
 const surnames = s => (s||'').split(/,|&| und | and /).map(x=>norm(x).split(' ').pop()).filter(x=>x&&x.length>2);
 const lbHas = (list,f) => {
-  const t=norm(f.title), y=parseInt(f.Jahr)||0, ds=f._ds||(f._ds=surnames(f.Regie));
+  const y=parseInt(f.Jahr)||0, ds=f._ds||(f._ds=surnames(f.Regie));
+  const ts=f._ts||(f._ts=[f.title,f.en,f.ot].filter(Boolean).map(norm));
   return list.some(e=>{
+    if (e.i && f.imdb) return e.i===f.imdb;                          // IMDb export: exact id
     const yearOK = !y||!e.y||Math.abs(y-e.y)<=1;
     if (!yearOK) return false;
-    if (e.t.includes(t)) return true;
+    if (ts.some(t=>e.t.includes(t))) return true;
     return y && e.y && ds.length && e.d.some(d=>ds.includes(d));   // German title, same director + year
   });
 };
@@ -385,7 +389,7 @@ function filmOK(f, skip){
   if (skip!=='genre' && S.genres.length && !f.genres.some(g=>S.genres.includes(g))) return false;
   if (S.q){
     const q=norm(S.q);
-    if (!norm(`${f.title} ${f.Regie||''}`).includes(q) && !f.shows.some(s=>norm(s.name).includes(q))) return false;
+    if (!norm(`${f.title} ${f.en||''} ${f.ot||''} ${f.Regie||''}`).includes(q) && !f.shows.some(s=>norm(s.name).includes(q))) return false;
   }
   return true;
 }
@@ -677,7 +681,8 @@ function importLB(kind,file){
     const src = col('Const')>=0 ? 'IMDb' : 'Letterboxd';
     const st=document.getElementById('lbStatus');
     if (ti<0){ st.textContent='That file has no title column. Use the CSV exported from IMDb or Letterboxd.'; return; }
-    const entries = rows.filter(x=>x[ti]).map(x=>({t:[...new Set([norm(x[ti]), oi>=0?norm(x[oi]):''].filter(Boolean))], y:parseInt(x[yi])||0, d:di>=0?surnames(x[di]):[]}));
+    const ci=col('Const');
+    const entries = rows.filter(x=>x[ti]).map(x=>({i:ci>=0?(x[ci]||'').trim():'', t:[...new Set([norm(x[ti]), oi>=0?norm(x[oi]):''].filter(Boolean))], y:parseInt(x[yi])||0, d:di>=0?surnames(x[di]):[]}));
     S.lb[kind] = (S.lb.src[kind] && S.lb.src[kind]!==src) ? S.lb[kind].concat(entries) : entries;
     S.lb.src[kind]=src; store.set('bc.lists',S.lb);
     st.textContent=`Imported ${entries.length} films from your ${src} ${kind==='watched'?'ratings / watched list':'watchlist'}. ${FILMS.filter(f=>lbHas(entries.length?entries:[],f)).length} are playing in Berlin now.`;
