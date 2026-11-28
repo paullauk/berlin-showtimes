@@ -1,8 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kinokiez</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;500&family=DotGothic16&display=swap">
 <style>
+/* standalone hosting: the artifact viewer normally provides these */
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,sans-serif}
+img{max-width:100%}
 /* Layout: black masthead, left sidebar of pages + filter menus, sortable film table, expandable rows with day tabs, sticky footer of active filters */
 :root{
   --bg:#ffffff; --panel:#f4f5f7; --ink:#14161a; --muted:#5f6670; --line:#dfe2e6; --row:#f7f8fa;
@@ -177,6 +186,8 @@ tr.detail td{padding:0 10px 14px}
 }
 @media (prefers-reduced-motion:reduce){aside{transition:none}}
 </style>
+</head>
+<body>
 
 <div class="app">
 <aside id="side" aria-label="Pages and filters">
@@ -682,3 +693,5 @@ fetch('data/showtimes.json').then(r=>r.json()).then(prep).catch(()=>{
   document.getElementById('empty').textContent='Could not load the showtime data file.';
 });
 </script>
+</body>
+</html>
